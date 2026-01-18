@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Realistic Shadow Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 0;
+        }
+        
+        .controls {
+            background: #f7f9fc;
+            padding: 30px;
+            border-right: 1px solid #e1e8ed;
+        }
+        
+        .control-group {
+            margin-bottom: 25px;
+        }
+        
+        .control-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #1a202c;
+            font-size: 0.9em;
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+        
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+        
+        .file-input-label {
+            display: block;
+            padding: 12px 20px;
+            background: #667eea;
+            color: white;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        
+        .file-input-label:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+        
+        .file-name {
+            margin-top: 8px;
+            font-size: 0.85em;
+            color: #718096;
+            word-break: break-all;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #e2e8f0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+        
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            border: none;
+        }
+        
+        .value-display {
+            display: inline-block;
+            float: right;
+            font-weight: 600;
+            color: #667eea;
+        }
+        
+        .btn-generate {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+        
+        .btn-generate:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-generate:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .preview-area {
+            padding: 30px;
+        }
+        
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .preview-card {
+            background: #f7f9fc;
+            border-radius: 12px;
+            padding: 20px;
+            border: 2px solid #e2e8f0;
+        }
+        
+        .preview-card h3 {
+            margin-bottom: 15px;
+            color: #1a202c;
+            font-size: 1.1em;
+        }
+        
+        .preview-card canvas {
+            width: 100%;
+            border-radius: 8px;
+            background: white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .download-btn {
+            margin-top: 10px;
+            padding: 8px 16px;
+            background: #48bb78;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            width: 100%;
+        }
+        
+        .download-btn:hover {
+            background: #38a169;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #718096;
+        }
+        
+        .spinner {
+            border: 4px solid #e2e8f0;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .debug-info {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 6px;
+            font-size: 0.85em;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Realistic Shadow Generator</h1>
+        </header>
+        
+        <div class="main-content">
+            <div class="controls">
+                <div class="control-group">
+                    <label>Foreground Image</label>
+                    <div class="file-input-wrapper">
+                        <input type="file" id="foregroundInput" accept="image/*">
+                        <label for="foregroundInput" class="file-input-label">Choose Subject</label>
+                    </div>
+                    <div class="file-name" id="foregroundName">No file selected</div>
+                </div>
+                
+                <div class="control-group">
+                    <label>Background Image</label>
+                    <div class="file-input-wrapper">
+                        <input type="file" id="backgroundInput" accept="image/*">
+                        <label for="backgroundInput" class="file-input-label">Choose Background</label>
+                    </div>
+                    <div class="file-name" id="backgroundName">No file selected</div>
+                </div>
+                
+                <div class="control-group">
+                    <label>
+                        Light Angle
+                        <span class="value-display" id="angleValue">135°</span>
+                    </label>
+                    <input type="range" id="lightAngle" min="0" max="360" value="135">
+                </div>
+                
+                <div class="control-group">
+                    <label>
+                        Light Elevation
+                        <span class="value-display" id="elevationValue">45°</span>
+                    </label>
+                    <input type="range" id="lightElevation" min="0" max="90" value="45">
+                </div>
+                
+                <div class="control-group">
+                    <label>
+                        Shadow Strength
+                        <span class="value-display" id="strengthValue">0.70</span>
+                    </label>
+                    <input type="range" id="shadowStrength" min="0" max="100" value="70">
+                </div>
+                
+                <button class="btn-generate" id="generateBtn" disabled>Generate Shadow</button>
+                
+                <div id="debugInfo" class="debug-info" style="display: none;"></div>
+            </div>
+            
+            <div class="preview-area">
+                <div id="loadingArea" class="loading" style="display: none;">
+                    <div class="spinner"></div>
+                    <p>Generating realistic shadows...</p>
+                </div>
+                
+                <div id="previewGrid" class="preview-grid" style="display: none;">
+                    <div class="preview-card">
+                        <h3>Final Composite</h3>
+                        <canvas id="compositeCanvas"></canvas>
+                        <button class="download-btn" onclick="downloadCanvas('compositeCanvas', 'composite.png')">Download</button>
+                    </div>
+                    
+                    <div class="preview-card">
+                        <h3>Shadow Only</h3>
+                        <canvas id="shadowCanvas"></canvas>
+                        <button class="download-btn" onclick="downloadCanvas('shadowCanvas', 'shadow_only.png')">Download</button>
+                    </div>
+                    
+                    <div class="preview-card">
+                        <h3>Mask Debug</h3>
+                        <canvas id="maskCanvas"></canvas>
+                        <button class="download-btn" onclick="downloadCanvas('maskCanvas', 'mask_debug.png')">Download</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let foregroundImage = null;
+        let backgroundImage = null;
+        
+        document.getElementById('foregroundInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('foregroundName').textContent = file.name;
+                loadImage(file, (img) => {
+                    foregroundImage = img;
+                    checkReadyToGenerate();
+                });
+            }
+        });
+        
+        document.getElementById('backgroundInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('backgroundName').textContent = file.name;
+                loadImage(file, (img) => {
+                    backgroundImage = img;
+                    checkReadyToGenerate();
+                });
+            }
+        });
+        
+        document.getElementById('lightAngle').addEventListener('input', (e) => {
+            document.getElementById('angleValue').textContent = e.target.value + '°';
+        });
+        
+        document.getElementById('lightElevation').addEventListener('input', (e) => {
+            document.getElementById('elevationValue').textContent = e.target.value + '°';
+        });
+        
+        document.getElementById('shadowStrength').addEventListener('input', (e) => {
+            const val = (e.target.value / 100).toFixed(2);
+            document.getElementById('strengthValue').textContent = val;
+        });
+        
+        document.getElementById('generateBtn').addEventListener('click', generateShadow);
+        
+        function loadImage(file, callback) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => callback(img);
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function checkReadyToGenerate() {
+            document.getElementById('generateBtn').disabled = !(foregroundImage && backgroundImage);
+        }
+        
+        async function generateShadow() {
+            const loadingArea = document.getElementById('loadingArea');
+            const previewGrid = document.getElementById('previewGrid');
+            
+            loadingArea.style.display = 'block';
+            previewGrid.style.display = 'none';
+            
+            const angle = parseFloat(document.getElementById('lightAngle').value);
+            const elevation = parseFloat(document.getElementById('lightElevation').value);
+            const strength = parseFloat(document.getElementById('shadowStrength').value) / 100;
+            
+            await new Promise(resolve => setTimeout(resolve, 100));
+            
+            const generator = new ShadowGenerator(angle, elevation, strength);
+            const result = await generator.generate(foregroundImage, backgroundImage);
+            
+            displayCanvas('compositeCanvas', result.composite);
+            displayCanvas('shadowCanvas', result.shadowOnly);
+            displayCanvas('maskCanvas', result.maskDebug);
+            
+            // Show debug info
+            const debugInfo = document.getElementById('debugInfo');
+            debugInfo.style.display = 'block';
+            debugInfo.innerHTML = result.debugText;
+            
+            loadingArea.style.display = 'none';
+            previewGrid.style.display = 'grid';
+        }
+        
+        function displayCanvas(canvasId, imageData) {
+            const canvas = document.getElementById(canvasId);
+            canvas.width = imageData.width;
+            canvas.height = imageData.height;
+            const ctx = canvas.getContext('2d');
+            ctx.putImageData(imageData, 0, 0);
+        }
+        
+        function downloadCanvas(canvasId, filename) {
+            const canvas = document.getElementById(canvasId);
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+        
+        class ShadowGenerator {
+            constructor(lightAngle, lightElevation, shadowStrength) {
+                this.lightAngle = lightAngle;
+                this.lightElevation = lightElevation;
+                this.shadowStrength = shadowStrength;
+                this.debugInfo = [];
+            }
+            
+            log(msg) {
+                this.debugInfo.push(msg);
+                console.log(msg);
+            }
+            
+            async generate(foreground, background) {
+                this.debugInfo = [];
+                
+                // Setup canvases
+                const bgCanvas = document.createElement('canvas');
+                bgCanvas.width = background.width;
+                bgCanvas.height = background.height;
+                const bgCtx = bgCanvas.getContext('2d');
+                bgCtx.drawImage(background, 0, 0);
+                const bgData = bgCtx.getImageData(0, 0, background.width, background.height);
+                
+                // Scale foreground
+                const scale = (background.height * 0.8) / foreground.height;
+                const fgWidth = Math.floor(foreground.width * scale);
+                const fgHeight = Math.floor(foreground.height * scale);
+                
+                const fgCanvas = document.createElement('canvas');
+                fgCanvas.width = fgWidth;
+                fgCanvas.height = fgHeight;
+                const fgCtx = fgCanvas.getContext('2d');
+                fgCtx.drawImage(foreground, 0, 0, fgWidth, fgHeight);
+                const fgData = fgCtx.getImageData(0, 0, fgWidth, fgHeight);
+                
+                this.log(`BG: ${background.width}x${background.height}, FG scaled: ${fgWidth}x${fgHeight}`);
+                
+                // Extract mask
+                const mask = this.extractMask(fgData);
+                
+                // Check mask
+                let maskPixels = 0;
+                for (let i = 0; i < mask.length; i++) {
+                    if (mask[i] > 0.5) maskPixels++;
+                }
+                this.log(`Mask has ${maskPixels} solid pixels (${(maskPixels/mask.length*100).toFixed(1)}%)`);
+                
+                // Position foreground
+                const xOffset = Math.floor((background.width - fgWidth) / 2);
+                const yOffset = Math.floor((background.height - fgHeight) / 2 + background.height * 0.1);
+                
+                this.log(`Position: x=${xOffset}, y=${yOffset}`);
+                
+                // Create full-size mask and find contact point
+                const fullMask = new Float32Array(background.width * background.height);
+                let contactY = yOffset + fgHeight - 1; // Default to bottom
+                
+                for (let y = 0; y < fgHeight; y++) {
+                    for (let x = 0; x < fgWidth; x++) {
+                        const srcIdx = y * fgWidth + x;
+                        const dstY = y + yOffset;
+                        const dstX = x + xOffset;
+                        if (dstY < background.height && dstX < background.width) {
+                            fullMask[dstY * background.width + dstX] = mask[srcIdx];
+                        }
+                    }
+                }
+                
+                // Find actual contact point (last row with significant mask values)
+                for (let y = background.height - 1; y >= yOffset; y--) {
+                    let rowHasContent = false;
+                    for (let x = 0; x < background.width; x++) {
+                        if (fullMask[y * background.width + x] > 0.3) {
+                            rowHasContent = true;
+                            break;
+                        }
+                    }
+                    if (rowHasContent) {
+                        contactY = y;
+                        break;
+                    }
+                }
+                
+                this.log(`Contact Y: ${contactY}`);
+                
+                // Calculate shadow parameters
+                const angleRad = (this.lightAngle * Math.PI) / 180;
+                const elevationRad = (this.lightElevation * Math.PI) / 180;
+                const shadowLength = 150 * (1 - Math.sin(elevationRad));
+                const offsetX = Math.round(shadowLength * Math.cos(angleRad));
+                const offsetY = Math.round(shadowLength * Math.sin(angleRad));
+                
+                this.log(`Shadow: length=${shadowLength.toFixed(1)}, offset=(${offsetX}, ${offsetY})`);
+                
+                // Generate shadow
+                const shadow = this.createShadow(fullMask, background.width, background.height, 
+                                                contactY, offsetX, offsetY);
+                
+                // Check shadow
+                let shadowPixels = 0;
+                let maxShadow = 0;
+                for (let i = 0; i < shadow.length; i++) {
+                    if (shadow[i] > 0.01) shadowPixels++;
+                    maxShadow = Math.max(maxShadow, shadow[i]);
+                }
+                this.log(`Shadow: ${shadowPixels} pixels, max=${maxShadow.toFixed(3)}`);
+                
+                // Create outputs
+                const composite = this.createComposite(bgData, fgData, shadow, fullMask, 
+                                                      xOffset, yOffset, fgWidth, fgHeight);
+                const shadowOnly = this.createShadowDebug(shadow, background.width, background.height);
+                const maskDebug = this.createMaskDebug(fullMask, background.width, background.height);
+                
+                return {
+                    composite,
+                    shadowOnly,
+                    maskDebug,
+                    debugText: this.debugInfo.join('<br>')
+                };
+            }
+            
+            extractMask(imageData) {
+                const { width, height, data } = imageData;
+                const mask = new Float32Array(width * height);
+                
+                // Use alpha channel
+                for (let i = 0; i < data.length; i += 4) {
+                    const idx = i / 4;
+                    const alpha = data[i + 3] / 255;
+                    mask[idx] = alpha;
+                }
+                
+                // Smooth edges
+                return this.boxBlur(mask, width, height, 2);
+            }
+            
+            createShadow(mask, width, height, contactY, offsetX, offsetY) {
+                const shadow = new Float32Array(width * height);
+                
+                // Create cast shadow by offsetting mask
+                for (let y = 0; y < height; y++) {
+                    for (let x = 0; x < width; x++) {
+                        const srcX = x - offsetX;
+                        const srcY = y - offsetY;
+                        
+                        if (srcX >= 0 && srcX < width && srcY >= 0 && srcY < height) {
+                            const srcIdx = srcY * width + srcX;
+                            const dstIdx = y * width + x;
+                            shadow[dstIdx] = mask[srcIdx];
+                        }
+                    }
+                }
+                
+                // Add contact shadow (strong near contact point)
+                for (let y = contactY; y < Math.min(contactY + 80, height); y++) {
+                    const dist = y - contactY;
+                    const intensity = Math.exp(-dist / 25);
+                    
+                    for (let x = 0; x < width; x++) {
+                        const contactIdx = contactY * width + x;
+                        const currentIdx = y * width + x;
+                        shadow[currentIdx] = Math.max(shadow[currentIdx], mask[contactIdx] * intensity);
+                    }
+                }
+                
+                // Apply progressive blur
+                const blurred = this.progressiveBlur(shadow, width, height, contactY);
+                
+                // Apply strength and falloff
+                for (let y = 0; y < height; y++) {
+                    const dist = Math.max(0, y - contactY);
+                    const falloff = Math.exp(-dist / 200);
+                    
+                    for (let x = 0; x < width; x++) {
+                        const idx = y * width + x;
+                        blurred[idx] = blurred[idx] * this.shadowStrength * falloff;
+                    }
+                }
+                
+                return blurred;
+            }
+            
+            progressiveBlur(shadow, width, height, contactY) {
+                const result = new Float32Array(shadow.length);
+                
+                // Apply increasing blur based on distance from contact
+                for (let y = 0; y < height; y++) {
+                    const dist = Math.max(0, y - contactY);
+                    const radius = Math.min(8, Math.floor(1 + dist / 30));
+                    
+                    for (let x = 0; x < width; x++) {
+                        let sum = 0;
+                        let count = 0;
+                        
+                        for (let dy = -radius; dy <= radius; dy++) {
+                            for (let dx = -radius; dx <= radius; dx++) {
+                                const ny = y + dy;
+                                const nx = x + dx;
+                                if (ny >= 0 && ny < height && nx >= 0 && nx < width) {
+                                    sum += shadow[ny * width + nx];
+                                    count++;
+                                }
+                            }
+                        }
+                        
+                        result[y * width + x] = sum / count;
+                    }
+                }
+                
+                return result;
+            }
+            
+            boxBlur(data, width, height, radius) {
+                const result = new Float32Array(data.length);
+                
+                for (let y = 0; y < height; y++) {
+                    for (let x = 0; x < width; x++) {
+                        let sum = 0;
+                        let count = 0;
+                        
+                        for (let dy = -radius; dy <= radius; dy++) {
+                            for (let dx = -radius; dx <= radius; dx++) {
+                                const ny = y + dy;
+                                const nx = x + dx;
+                                if (ny >= 0 && ny < height && nx >= 0 && nx < width) {
+                                    sum += data[ny * width + nx];
+                                    count++;
+                                }
+                            }
+                        }
+                        
+                        result[y * width + x] = sum / count;
+                    }
+                }
+                
+                return result;
+            }
+            
+            createComposite(bgData, fgData, shadow, mask, xOffset, yOffset, fgWidth, fgHeight) {
+                const result = new ImageData(bgData.width, bgData.height);
+                const width = bgData.width;
+                const height = bgData.height;
+                
+                // Start with background
+                for (let i = 0; i < bgData.data.length; i++) {
+                    result.data[i] = bgData.data[i];
+                }
+                
+                // Apply shadow to background
+                for (let y = 0; y < height; y++) {
+                    for (let x = 0; x < width; x++) {
+                        const idx = (y * width + x) * 4;
+                        const shadowIdx = y * width + x;
+                        const s = shadow[shadowIdx];
+                        
+                        result.data[idx] = Math.round(result.data[idx] * (1 - s));
+                        result.data[idx + 1] = Math.round(result.data[idx + 1] * (1 - s));
+                        result.data[idx + 2] = Math.round(result.data[idx + 2] * (1 - s));
+                    }
+                }
+                
+                // Blend foreground on top
+                for (let y = 0; y < fgHeight; y++) {
+                    for (let x = 0; x < fgWidth; x++) {
+                        const fgIdx = (y * fgWidth + x) * 4;
+                        const bgX = x + xOffset;
+                        const bgY = y + yOffset;
+                        
+                        if (bgX >= 0 && bgX < width && bgY >= 0 && bgY < height) {
+                            const bgIdx = (bgY * width + bgX) * 4;
+                            const maskIdx = bgY * width + bgX;
+                            const alpha = mask[maskIdx];
+                            
+                            result.data[bgIdx] = Math.round(result.data[bgIdx] * (1 - alpha) + fgData.data[fgIdx] * alpha);
+                            result.data[bgIdx + 1] = Math.round(result.data[bgIdx + 1] * (1 - alpha) + fgData.data[fgIdx + 1] * alpha);
+                            result.data[bgIdx + 2] = Math.round(result.data[bgIdx + 2] * (1 - alpha) + fgData.data[fgIdx + 2] * alpha);
+                        }
+                    }
+                }
+                
+                return result;
+            }
+            
+            createShadowDebug(shadow, width, height) {
+                const result = new ImageData(width, height);
+                
+                for (let i = 0; i < shadow.length; i++) {
+                    const val = Math.round(Math.min(255, shadow[i] * 255));
+                    result.data[i * 4] = val;
+                    result.data[i * 4 + 1] = val;
+                    result.data[i * 4 + 2] = val;
+                    result.data[i * 4 + 3] = 255;
+                }
+                
+                return result;
+            }
+            
+            createMaskDebug(mask, width, height) {
+                const result = new ImageData(width, height);
+                
+                for (let i = 0; i < mask.length; i++) {
+                    const val = Math.round(Math.min(255, mask[i] * 255));
+                    result.data[i * 4] = val;
+                    result.data[i * 4 + 1] = val;
+                    result.data[i * 4 + 2] = val;
+                    result.data[i * 4 + 3] = 255;
+                }
+                
+                return result;
+            }
+        }
+    </script>
+</body>
+</html>

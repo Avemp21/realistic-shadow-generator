@@ -351,7 +351,7 @@ def main():
     cv2.imwrite(os.path.join(args.out, "shadow_only.png"), shadow_alpha)
     cv2.imwrite(os.path.join(args.out, "composite.png"), result)
 
-    print("✅ Wrote outputs to:", args.out)
+    print("Wrote outputs to:", args.out)
     print(f"   placement x={place_x}, y={place_y}")
     print(f"   ground_y={ground_y} (auto={args.ground_y is None})")
     print(f"   light angle={args.angle}, elevation={args.elevation}")
